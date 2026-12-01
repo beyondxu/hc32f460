@@ -121,7 +121,7 @@ int main(int argc,char**argv){
   puts("PASS complete short-scan upload, ARM/SYNC, blank-slot gating, repeat timing and power OFF");
   return 0;
  }
- if(requested>=19){
+ if(requested>=19&&requested<=22){
   mode=requested;head=1;s_line.state=PL_RUNNING;
   s_line.fire_profile=PL_FIRE_PRESPRAY;s_line.period_us=58U;
   s_line_period_cycles=11600U;s_line_epoch=UINT32_MAX-30000U;
@@ -146,7 +146,16 @@ int main(int argc,char**argv){
   }
   return 0;
  }
- unsigned fast=requested>=13;mode=fast?(requested==13?12U:requested==14?10U:requested==15?11U:requested==16?2U:requested==17?1U:5U):requested;trial_period=mode>=8?(mode==9?500U:542U):720U;if(fast)trial_period=300U;if(mode==5)DWT->CYCCNT=UINT32_MAX-100000U;uint8_t p[100];uint8_t*row=malloc(PL_ROW_BYTES);
+ unsigned fast=requested>=13&&requested<=18;
+ mode=fast?(requested==13?12U:requested==14?10U:requested==15?11U:requested==16?2U:requested==17?1U:5U):requested;
+ if(requested>=24){
+  mode=requested==24?0U:requested==25?10U:11U;
+  trial_period=435U;
+ }else{
+  trial_period=fast?300U:mode>=8?(mode==9?500U:542U):720U;
+ }
+ if(mode==5)DWT->CYCCNT=UINT32_MAX-100000U;
+ uint8_t p[100];uint8_t*row=malloc(PL_ROW_BYTES);
  for(unsigned c=0;c<1180;c++)for(unsigned i=0;i<100;i++)row[c*100+i]=(c+i)&63U;
  if(mode==6)SysTick->CTRL=SysTick_CTRL_ENABLE_Msk;
  uint8_t old_head=0;printer_row_audit_t legacy={0};uint32_t crc=pl_crc(row,PL_ROW_BYTES);
@@ -183,4 +192,4 @@ int main(int argc,char**argv){
 with tempfile.TemporaryDirectory() as t:
  p=Path(t);(p/'test.c').write_text(h)
  subprocess.run(['cc','-std=c99','-Wall','-Wextra','-Werror','-fsanitize=address,undefined','-I'+str(S),str(p/'test.c'),'-o',str(p/'test')],check=True)
- for mode in range(24):subprocess.run([str(p/'test'),str(mode)],check=True,env={**os.environ,'ASAN_OPTIONS':'detect_leaks=0'})
+ for mode in range(27):subprocess.run([str(p/'test'),str(mode)],check=True,env={**os.environ,'ASAN_OPTIONS':'detect_leaks=0'})
