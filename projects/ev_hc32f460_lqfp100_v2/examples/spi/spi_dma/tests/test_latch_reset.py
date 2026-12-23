@@ -2,9 +2,10 @@
 Logical protocol checks only; host time is not a prediction of M4 nanoseconds.
 """
 from pathlib import Path
+from legacy_source import legacy_source
 import subprocess,tempfile,os,re
 P=Path(__file__).resolve().parents[1]; S=P/'source'
-src=(S/'tph_m0333n.c').read_bytes().decode('latin1')
+src=legacy_source(S/'tph_m0333n.c')
 a=src.index('static const uint8_t s_u8AddrLut[25]');b=src.index('};',a)+2
 lut=src[a:b]
 a=src.index('void TPH_Build_Fast_LUT(void)');b=src.index('/* TPH_CONTINUOUS_CE_v1',a)

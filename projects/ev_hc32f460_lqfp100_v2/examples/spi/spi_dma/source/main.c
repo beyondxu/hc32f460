@@ -445,7 +445,7 @@ void HC32_Realtime_Print_Engine(void) {
     }
 }
 void HC32_Standalone_Hardware_Test(void);
-int32_t main(void) {
+int main(void) {
     LL_PERIPH_WE(EXAMPLE_PERIPH_WE);
 
     // 1. 系统主频升至 200MHz
@@ -457,8 +457,12 @@ int32_t main(void) {
     printf("   HC32F460 Coprocessor Firmware Starting...   \r\n");
     printf("[HC32 LINE_BUFFER] LBUFv1 clock_init_v2 speed_trial_v3 min_period_us=500 fast_image_period_us=435 deadline_guard_us=20 capacity=118000 SysTick_line_only requires_BK_buffered_peer\r\n");
     printf("[HC32 FIRE_PROFILE] cap_v1 normal_pad=0 prespray_min_period_us=58 short_addresses_max=13 short_train_preload=1 prespray_pad_nops=%u nominal_extra_ns=160 tFire_unmeasured no_preheat\r\n",PL_PRESPRAY_PAD_NOPS);
+#if TPH_D1_PB8
+    printf("[HC32 BOARD] RPM17_V2_D1_PB8_V1 TSR=PA0_analog timing_check=on\r\n");
+#else
     printf("[HC32 SAMPLING] check_v1 mode=%s nops=%u measured_width_unverified\r\n",
            TPH_SAMPLING_CHECK_MODE, TPH_SAMPLING_SELECTED_NOPS);
+#endif
     printf("==============================================\r\n");
 
     // 3. 初始化握手 GPIO 与 SPI1 + DMA 从机
@@ -467,6 +471,14 @@ int32_t main(void) {
 
     // 4. 初始化喷墨头 GPIO 与引脚状态
     TPH_M0333N_Init();
+#if TPH_D1_PB8
+    if (!TPH_BoardReady()) {
+        printf("[HC32 D1_BLOCKED] clock or timing check failed, ready=0 head=OFF\r\n");
+        GPIO_ResetPins(READY_PORT,READY_PIN);
+        for (;;) __WFI();
+    }
+    printf("[HC32 D1_READY] PB8 timing check passed\r\n");
+#endif
 
     LL_PERIPH_WP(EXAMPLE_PERIPH_WP);
 

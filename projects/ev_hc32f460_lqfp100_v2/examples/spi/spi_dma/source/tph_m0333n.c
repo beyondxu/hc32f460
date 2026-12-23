@@ -8,7 +8,11 @@
 #define ADDR_PORTB_MASK         (0x7407U)
 
 // 端口 A 数据专用引脚掩码 (PA0, PA1, PA2, PA3, PA8, PA10)
-#define DATA_PORTA_MASK         (0x050FU)
+#if TPH_D1_PB8
+#define DATA_PORTA_MASK 0x050EU
+#else
+#define DATA_PORTA_MASK 0x050FU
+#endif /* board */
 
 /* 并发掩码查表变量 */
 static uint16_t s_AddrPortB_Set[25];
@@ -181,7 +185,9 @@ void TPH_Build_Fast_LUT(void) {
     for (int d = 0; d < 64; d++) {
         uint16_t set_bits = 0;
 
+#if !TPH_D1_PB8
         if (d & (1 << 0)) set_bits |= (1 << 0);  // D1 -> PA0
+#endif /* board */
         if (d & (1 << 1)) set_bits |= (1 << 2);  // D2 -> PA2
         if (d & (1 << 2)) set_bits |= (1 << 1);  // D3 -> PA1
         if (d & (1 << 3)) set_bits |= (1 << 10); // D4 -> PA10
@@ -202,6 +208,10 @@ static __attribute__((always_inline)) inline void FAST_SET_ADDRESS(uint8_t add_i
 
 static __attribute__((always_inline)) inline void FAST_SET_DATA(uint8_t d_val) {
     uint8_t idx = d_val & 0x3F;
+#if TPH_D1_PB8
+    if (idx & 1U) CM_GPIO->POSRB=GPIO_PIN_08;
+    else CM_GPIO->PORRB=GPIO_PIN_08;
+#endif /* board */
     CM_GPIO->PORRA = s_DataPortA_Clr[idx];
     CM_GPIO->POSRA = s_DataPortA_Set[idx];
 }
@@ -289,6 +299,9 @@ static void TPH_Column_Cooldown(void) {
 
 void TPH_M0333N_Power(en_functional_state_t enState) {
     if (ENABLE == enState) {
+#if TPH_D1_PB8
+        if (!TPH_BoardReady()) return;
+#endif /* board */
         if (s_bHeadPowered) return; /* Do not reset a live session. */
         if (!s_bLutInitialized) TPH_Build_Fast_LUT();
         CE_LOW();
@@ -348,6 +361,9 @@ void TPH_M0333N_Power(en_functional_state_t enState) {
     }
 }
 
+#if TPH_D1_PB8
+#include "tph_split.inc"
+#else
 /* TPH_DIRECT_PORT_v2: halfword preparation and input-only preload barrier.
  * Removes redundant moves/truncations; S sampling helpers are unchanged.
  * Requires the continuous-CE power/stop protocol, never the old pulsed-CE one.
@@ -478,6 +494,7 @@ void TPH_FireOneColumn(const uint8_t *pColumn100B) {
 #include "tph_direct_port_fire.inc"
 #undef TPH_SHORT_PRESPRAY
 #pragma pop_macro("TPH_DIRECT_PORT_PAD_NOPS")
+#endif /* board */
 
 /* ========================================================================== */
 /* ★ 4. 喷头 GPIO 引脚初始化与规范上下电                                    ★ */
@@ -497,6 +514,16 @@ void TPH_M0333N_Init(void) {
 
     // 2. CE 加热引脚
     GPIO_Init(PIN_CE_PORT, PIN_CE_PIN, &stcGpioInit);
+#if TPH_D1_PB8
+    stc_gpio_init_t tsr;
+    GPIO_StructInit(&tsr);
+    tsr.u16PinDir=PIN_DIR_IN;
+    tsr.u16PinAttr=PIN_ATTR_ANALOG;
+    tsr.u16PullUp=PIN_PU_OFF;
+    GPIO_Init(GPIO_PORT_A, GPIO_PIN_00, &tsr);
+    split_ok=split_check();
+    if (!split_ok) return;
+#endif /* board */
 
     // 3. 地址线 A1~A7
     GPIO_Init(PIN_A1_PORT, PIN_A1_PIN, &stcGpioInit);

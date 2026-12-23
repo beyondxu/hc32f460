@@ -2,8 +2,9 @@
 Checks structure and compiler output, not hardware edge timing or ink.
 """
 from pathlib import Path
+from legacy_source import legacy_source
 import re,shutil,subprocess,tempfile
-P=Path(__file__).resolve().parents[1];S=P/'source';src=(S/'tph_m0333n.c').read_bytes().decode('latin1')
+P=Path(__file__).resolve().parents[1];S=P/'source';src=legacy_source(S/'tph_m0333n.c')
 core=(S/'tph_continuous_ce.inc').read_text();assert core in src
 direct=(S/'tph_direct_port_fire.inc').read_text();assert direct[direct.index("    do {\n        uint16_t address"):direct.index("    } while (group != end);")] in core
 assert src.index('__disable_irq();',src.index('void TPH_FireOneColumn('))<src.index('const uint32_t keep_a',src.index('void TPH_FireOneColumn('))
@@ -36,7 +37,7 @@ if arm.exists():
   for opt,pad,cooldown,check,count in [(o,p,c,s,n) for o in ['-O2','-Os'] for p in [0,4,8,12,16] for c in [0,1000] for s,n in [(0,57),(1,57),(1,68)]]:
    nop_count=count if check else legacy_nop_count
    o=t/(opt+str(pad)+'-'+str(cooldown)+'-'+str(check)+'-'+str(count)+'.o')
-   r=subprocess.run([str(arm),'-mcpu=cortex-m4','-mthumb','-mfpu=fpv4-sp-d16','-mfloat-abi=hard','-DHC32F460','-DUSE_DDL_DRIVER',opt,'-Wall','-Wextra','-Werror','-fstack-usage','-DTPH_DIRECT_PORT_PAD_NOPS='+str(pad),'-DTPH_COLUMN_COOLDOWN_US='+str(cooldown),'-DTPH_SAMPLING_CHECK_ENABLE='+str(check),'-DTPH_SAMPLING_CHECK_NOPS='+str(count),*['-I'+str(i) for i in incs],'-c',str(S/'tph_m0333n.c'),'-o',str(o)],capture_output=True)
+   r=subprocess.run([str(arm),'-mcpu=cortex-m4','-mthumb','-mfpu=fpv4-sp-d16','-mfloat-abi=hard','-DTPH_D1_PB8=0','-DHC32F460','-DUSE_DDL_DRIVER',opt,'-Wall','-Wextra','-Werror','-fstack-usage','-DTPH_DIRECT_PORT_PAD_NOPS='+str(pad),'-DTPH_COLUMN_COOLDOWN_US='+str(cooldown),'-DTPH_SAMPLING_CHECK_ENABLE='+str(check),'-DTPH_SAMPLING_CHECK_NOPS='+str(count),*['-I'+str(i) for i in incs],'-c',str(S/'tph_m0333n.c'),'-o',str(o)],capture_output=True)
    assert r.returncode==0,r.stderr.decode('utf-8',errors='replace')
    asm=subprocess.check_output([str(objdump),'-d',str(o)],text=True)
    chunks=re.split(r'\n[0-9a-f]+ <([^>]+)>:\n',asm)

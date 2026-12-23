@@ -26,6 +26,7 @@
 #include <stdbool.h>
 #include "hc32_ll.h"
 #include "tph_geometry.h"
+#include "tph_board.h"
 #include <string.h>
 
 /* ========================================================================== */
@@ -70,8 +71,14 @@
 #define PIN_S4_PIN              (GPIO_PIN_14)   // PC14
 
 // 区域数据线 D1 ~ D6 (高电平喷墨)
+#if TPH_D1_PB8
+#define PIN_D1_PORT GPIO_PORT_B
+#define PIN_D1_PIN GPIO_PIN_08
+bool TPH_BoardReady(void);
+#else
 #define PIN_D1_PORT             (GPIO_PORT_A)
 #define PIN_D1_PIN              (GPIO_PIN_00)   // PA0
+#endif
 #define PIN_D2_PORT             (GPIO_PORT_A)
 #define PIN_D2_PIN              (GPIO_PIN_02)   // PA2
 #define PIN_D3_PORT             (GPIO_PORT_A)

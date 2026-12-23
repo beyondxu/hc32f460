@@ -1,4 +1,11 @@
 #include "tph_driver.h"
+#include "tph_board.h"
+#if TPH_D1_PB8
+#include "tph_m0333n.h"
+void TPH_Init(void) { TPH_M0333N_Init(); }
+void TPH_PowerControl(en_functional_state_t state) { TPH_M0333N_Power(state); }
+void TPH_FireOneColumnx(const uint8_t *p) { TPH_FireOneColumn(p); }
+#else
 
 // ----------------------------------------------------------------------------
 // M0333N 规格书 3.2 节 Table 地址映射编码 (Add1 ~ Add25)
@@ -180,3 +187,4 @@ void TPH_FireOneColumnx(const uint8_t *pu8Data) {
         TPH_DelayTs();
     }
 }
+#endif
