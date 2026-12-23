@@ -1,4 +1,4 @@
-# 200RPM17-2.0 HC32F460 test V1
+# 200RPM17-2.0 HC32F460 test V2
 
 Only for D1 on PB8 and TSR on PA0. Flash HEX or BIN at 0x00000000.
 Use a BK7258 buffered peer (435 us image, 58 us short prespray).
@@ -20,3 +20,12 @@ For a physical PA0 D1 board only, rebuild the original pin layout with
 
 The PA0 binary matched 109d37a built with the same toolchain. The legacy
 test_prepared_fire.py assembly shape check fails on both with this GCC.
+
+Use the PB8_V2 files. V1 is retained for comparison only. V2 times 17
+fixed kernels per profile with CE and power off. It selects near 400 cycles
+for normal printing and 420 for prespray. The 32 prespray NOPs are split
+across four LOW windows within the selected time budget. They no longer
+form a separate delay at the end. The BK profile byte remains 32.
+Both profiles must pass (minimum LOW 76 cycles, same-S period 304 to 440
+cycles). This is a startup check only. Look for two pass=1 lines followed
+by D1_READY. Logs are from HC32, not the BK UART.
